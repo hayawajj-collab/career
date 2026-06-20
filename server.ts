@@ -144,8 +144,48 @@ const VERIFIED_PROGRAMS_DATABASE = {
 };
 
 // Consult Endpoint
+app.post("/api/validate-key", async (req, res) => {
+  const { apiKey } = req.body;
+  if (!apiKey || typeof apiKey !== "string" || apiKey.trim() === "") {
+    return res.status(400).json({ valid: false, error: "API Key를 입력하지 않았습니다." });
+  }
+
+  try {
+    const userClient = new GoogleGenAI({
+      apiKey: apiKey.trim(),
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build-validator",
+        },
+      },
+    });
+
+    // Make a minimal, fast test call to check key validity
+    const testResult = await userClient.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: "API Key Validation Check. Output 'OK' only.",
+      config: {
+        maxOutputTokens: 5,
+      }
+    });
+
+    if (testResult && testResult.text) {
+      return res.json({ valid: true });
+    } else {
+      return res.json({ valid: false, error: "유효한 응답을 받지 못했습니다." });
+    }
+  } catch (error: any) {
+    console.error("API Key validation error:", error);
+    return res.status(200).json({ 
+      valid: false, 
+      error: error?.message || "Gemini API Key가 올바르지 않거나 승인되지 않았습니다." 
+    });
+  }
+});
+
+// Consult Endpoint
 app.post("/api/consult", async (req, res) => {
-  const { desiredJob, careerSummary, interests, location } = req.body;
+  const { desiredJob, careerSummary, interests, location, customApiKey } = req.body;
 
   if (!desiredJob) {
     return res.status(400).json({ error: "희망 직군은 필수 입력 사항입니다." });
@@ -215,12 +255,23 @@ ${JSON.stringify(VERIFIED_PROGRAMS_DATABASE, null, 2)}
 - 거주 및 활동 지역: ${location || "없음/생략"}
 `;
 
-    if (!apiKey) {
+    const activeApiKey = (customApiKey && customApiKey.trim() !== "") ? customApiKey.trim() : apiKey;
+
+    if (!activeApiKey) {
       console.warn("GEMINI_API_KEY가 비어 있습니다. 폴백 모드로 더미 JSON을 즉시 테스트 응답합니다.");
       return res.json(getFallbackJson(desiredJob, careerSummary, interests));
     }
 
-    const response = await ai.models.generateContent({
+    const activeAi = new GoogleGenAI({
+      apiKey: activeApiKey,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    });
+
+    const response = await activeAi.models.generateContent({
       model: "gemini-3.5-flash",
       contents: userMessage,
       config: {
