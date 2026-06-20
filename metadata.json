@@ -1,0 +1,6 @@
+{
+  "name": "라이프 커리어 컨설턴트",
+  "description": "5060 신중년의 은퇴 후 전환기를 설계하는 전문 컨설팅 플랫폼으로, 서울시50plus포털 및 GSEEK 실제 데이터 기반의 맞춤형 제2의 인생 일자리, 사회공헌 및 취미 프로그램을 매칭해 드립니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
